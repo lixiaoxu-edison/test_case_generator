@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    {% block title%}
+    <title>Api报错页面</title>
+    {% endblock%}
+    {% if errmsg %}
+    <meta http-equiv="refresh" content="3;url={%url 'api_form_url'%}">
+    {% else %}
+    {% block redirect_url%}
+    {%endblock%}
+    {%endif%}
+</head>
+<body>
+{% if errmsg %}
+<p>{{errmsg}} 3秒后跳转至登录页面</p>
+{% else %}
+{% block body%}
+{%endblock%}
+{%endif%}
+
+</body>
+</html>

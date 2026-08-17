@@ -1,0 +1,198 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "图书管理系统 API",
+    "description": "提供图书的增删改查核心接口，兼容 YApi 的 Mock 规则",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/books": {
+      "get": {
+        "summary": "获取图书列表（分页查询）",
+        "description": "支持通过图书名称模糊查询，并支持分页",
+        "parameters": [
+          { "name": "page", "in": "query", "description": "当前页码，默认1", "schema": { "type": "integer", "default": 1 } },
+          { "name": "size", "in": "query", "description": "每页条数，默认10", "schema": { "type": "integer", "default": 10 } },
+          { "name": "title", "in": "query", "description": "图书名称（模糊搜索）", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功返回列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer", "example": 200 },
+                    "message": { "type": "string", "example": "success" },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "total": { "type": "integer", "example": 50 },
+                        "list|10": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id|+1": { "type": "integer", "example": 1 },
+                              "title": { "type": "string", "example": "@ctitle(5, 15)" },
+                              "author": { "type": "string", "example": "@cname" },
+                              "isbn": { "type": "string", "example": "@string('number', 13)" },
+                              "price|20-100.2": { "type": "number", "example": 50.5 },
+                              "publishDate": { "type": "string", "example": "@date('yyyy-MM-dd')" },
+                              "status|0-1": { "type": "integer", "example": 1 }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "添加图书",
+        "description": "录入新图书信息",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["title", "author", "isbn"],
+                "properties": {
+                  "title": { "type": "string", "description": "图书名称", "example": "精通前端开发" },
+                  "author": { "type": "string", "description": "作者", "example": "张三" },
+                  "isbn": { "type": "string", "description": "ISBN号", "example": "9787111545620" },
+                  "price": { "type": "number", "description": "价格", "example": 69.5 },
+                  "publishDate": { "type": "string", "description": "出版日期 (YYYY-MM-DD)", "example": "2026-01-01" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer", "example": 201 },
+                    "message": { "type": "string", "example": "图书添加成功" },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "integer", "example": "@integer(101, 200)" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/books/{id}": {
+      "get": {
+        "summary": "获取图书详情",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "description": "图书ID", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer", "example": 200 },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "integer", "example": "@integer(1, 100)" },
+                        "title": { "type": "string", "example": "@ctitle(5, 15)" },
+                        "author": { "type": "string", "example": "@cname" },
+                        "isbn": { "type": "string", "example": "@string('number', 13)" },
+                        "price|20-100.2": { "type": "number", "example": 45.0 },
+                        "description": { "type": "string", "example": "@cparagraph(2, 4)" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "修改图书信息",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "description": "图书ID", "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string", "example": "修改后的书名" },
+                  "author": { "type": "string", "example": "修改后的作者" },
+                  "price": { "type": "number", "example": 75.0 },
+                  "status": { "type": "integer", "example": 1 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "修改成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer", "example": 200 },
+                    "message": { "type": "string", "example": "图书更新成功" },
+                    "data": { "type": "boolean", "example": true }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "删除图书",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "description": "图书ID", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "integer", "example": 200 },
+                    "message": { "type": "string", "example": "图书删除成功" },
+                    "data": { "type": "boolean", "example": true }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

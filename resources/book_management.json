@@ -1,0 +1,64 @@
+{
+    "name": "图书管理模块",
+    "desc": "包含对书籍的增、删、改、查核心接口",
+    "items": [
+      {
+        "title": "获取图书列表（分页查询）",
+        "path": "/api/v1/books",
+        "method": "GET",
+        "desc": "支持通过图书名称模糊查询，并支持分页",
+        "req_query": [
+          { "name": "page", "value": "1", "required": "false", "desc": "当前页码，默认1" },
+          { "name": "size", "value": "10", "required": "false", "desc": "每页条数，默认10" },
+          { "name": "title", "value": "", "required": "false", "desc": "图书名称（模糊搜索）" }
+        ],
+        "res_body_type": "json",
+        "res_body": "{\"code\":200,\"message\":\"success\",\"data\":{\"total\":50,\"list|10\":[{\"id|+1\":1,\"title\":\"@ctitle(5, 15)\",\"author\":\"@cname\",\"isbn\":\"@string('number', 13)\",\"price|20-100.2\":50.5,\"publishDate\":\"@date('yyyy-MM-dd')\",\"status|0-1\":1}]}}"
+      },
+      {
+        "title": "获取图书详情",
+        "path": "/api/v1/books/{id}",
+        "method": "GET",
+        "desc": "根据图书 ID 获取单本图书的详细信息",
+        "req_params": [
+          { "name": "id", "desc": "图书ID" }
+        ],
+        "res_body_type": "json",
+        "res_body": "{\"code\":200,\"message\":\"success\",\"data\":{\"id\":\"@integer(1, 100)\",\"title\":\"@ctitle(5, 15)\",\"author\":\"@cname\",\"isbn\":\"@string('number', 13)\",\"price|20-100.2\":45.0,\"publishDate\":\"@date('yyyy-MM-dd')\",\"description\":\"@cparagraph(2, 4)\",\"status|0-1\":1}}"
+      },
+      {
+        "title": "添加图书",
+        "path": "/api/v1/books",
+        "method": "POST",
+        "desc": "录入新图书信息",
+        "req_body_type": "json",
+        "req_body_other": "{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\",\"description\":\"图书名称\"},\"author\":{\"type\":\"string\",\"description\":\"作者\"},\"isbn\":{\"type\":\"string\",\"description\":\"ISBN号\"},\"price\":{\"type\":\"number\",\"description\":\"价格\"},\"publishDate\":{\"type\":\"string\",\"description\":\"出版日期\"}},\"required\":[\"title\",\"author\",\"isbn\"]}",
+        "res_body_type": "json",
+        "res_body": "{\"code\":201,\"message\":\"图书添加成功\",\"data\":{\"id\":\"@integer(101, 200)\"}}"
+      },
+      {
+        "title": "修改图书信息",
+        "path": "/api/v1/books/{id}",
+        "method": "PUT",
+        "desc": "根据图书 ID 更新图书信息",
+        "req_params": [
+          { "name": "id", "desc": "图书ID" }
+        ],
+        "req_body_type": "json",
+        "req_body_other": "{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\",\"description\":\"图书名称\"},\"author\":{\"type\":\"string\",\"description\":\"作者\"},\"price\":{\"type\":\"number\",\"description\":\"价格\"},\"status\":{\"type\":\"integer\",\"description\":\"状态：0-下架，1-上架\"}}}",
+        "res_body_type": "json",
+        "res_body": "{\"code\":200,\"message\":\"图书更新成功\",\"data\":true}"
+      },
+      {
+        "title": "删除图书",
+        "path": "/api/v1/books/{id}",
+        "method": "DELETE",
+        "desc": "根据图书 ID 删除指定图书",
+        "req_params": [
+          { "name": "id", "desc": "图书ID" }
+        ],
+        "res_body_type": "json",
+        "res_body": "{\"code\":200,\"message\":\"图书删除成功\",\"data\":true}"
+      }
+    ]
+}

@@ -1,0 +1,12 @@
+{% extends 'api/error.html'%}
+
+{% block title %}
+<title>登录处理页面</title>
+{% endblock%}
+{% block redirect_url %}
+<meta http-equiv="refresh" content="1;url={%url 'interface'%}">
+{%endblock%}
+{% block body %}
+<p>登录并获取项目信息成功！</p>
+{% endblock%}
+</html>

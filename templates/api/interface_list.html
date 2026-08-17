@@ -1,0 +1,143 @@
+{% extends 'api/error.html'%}
+
+{% block title %}
+<title>接口列表页面</title>
+{%load static%}
+<link rel='stylesheet' href="{%static 'css/bootstrap.min.css'%}"/>
+<script src="{%static 'js/bootstrap.bundle.min.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+{% endblock%}
+{% block body %}
+
+<div class="container mx-2">
+    <div class="row">
+        <div class="col-3 mt-4 border-end">
+            <h5 class="mb-3 ps-2">接口列表</h5>
+            {%for api in res.data.list%}
+            <div class="list-group">
+                <button type="button"
+                        class="list-group-item list-group-item-action text-start interface-btn"
+                        data-method="{{api.method}}"
+                        data-title="{{api.title}}"
+                        data-path="{{api.path}}"
+                        data-api-id="{{api.id}}">
+                    <span class="badge
+                                {% if api.method == 'GET' %}bg-primary
+                                {%elif api.method == 'POST'%}bg-success
+                                {%elif api.method == 'PUT'%}bg-warning
+                                {%elif api.method == 'DELETE'%}bg-danger
+                                {%else}bg-secondary
+                                {%endif%}"
+                                >
+                                {{api.method|default:'GET'}}
+                    </span>
+                    {{api.path|default:'/api/v1/example'}}
+                </button>
+            </div>
+            {%endfor%}
+        </div>
+        <div class="col-9">
+            <h5 class="mx-2 mt-4">接口详情</h5>
+            <div id='empty-config' class="card">
+                <div class="card-body">
+                    请点击左侧接口查看详情
+                </div>
+            </div>
+            <div id='api-config' class="card d-none">
+                <div class="card-header bg-black text-white d-flex align-items-center">
+                    <span id='api-method' class="badge me-2" style="background-color:var(--bs-primary)">
+                        GET
+                    </span>
+                    <b id="api-path">/api/v1/example</b>
+                    <button id="config-icon" class="btn btn-primary ms-auto">
+                        配置
+                    </button>
+                </div>
+                <div class="card-body">
+                    <h5 id='api-title' class="card-title">接口名称</h5>
+                    <p id='api-detail-config' class="card-text">接口详细信息</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+<script>
+    async function getInterfaceDetail(url='', data={}) {
+        let actionUrl = url.replace('0',data.id)
+        const response = await fetch(actionUrl, {
+
+        })
+        const interface_data = await response.json()
+        return interface_data
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const buttons = document.querySelectorAll('.interface-btn')
+
+        let api_method = document.getElementById('api-method')
+        let api_path = document.getElementById('api-path')
+        let api_title = document.getElementById('api-title')
+        let api_detail = document.getElementById('api-detail-config')
+
+        buttons.forEach((button) => {
+        button.addEventListener('click', (event)=>{
+            document.getElementById('empty-config').classList.add('d-none')
+            document.getElementById('api-config').classList.remove('d-none')
+
+            let btn = event.currentTarget
+            let method = btn.dataset.method
+            let title = btn.dataset.title
+            let path = btn.dataset.path
+            let apiId = btn.dataset.apiId
+
+            if(method === 'GET') {
+                api_method.style.backgroundColor='var(--bs-primary)'
+                api_method.innerHTML = 'GET'
+            } else if(method === 'POST') {
+                api_method.style.backgroundColor='var(--bs-success)'
+                api_method.innerHTML = 'POST'
+            }else if(method === 'PUT') {
+                api_method.style.backgroundColor='var(--bs-warning)'
+                api_method.innerHTML = 'PUT'
+            } else if(method === 'DELETE') {
+                api_method.style.backgroundColor='var(--bs-danger)'
+                api_method.innerHTML = 'DELETE'
+            } else {
+                api_method.style.backgroundColor='var(--bs-secondary)'
+                api_method.innerHTML = 'HEAD'
+            }
+        api_path.innerHTML = path
+        api_title.innerHTML = title
+            getInterfaceDetail(
+                '{%url "interface_detail" 0%}',
+                {'id': apiId}
+            ).then(api_detail_content => api_detail.innerHTML = `<pre style='font-size:30px'>${JSON.stringify(api_detail_content.res, null, 2)}</pre>`)
+    })
+    })
+        document.querySelector('#config-icon').addEventListener('click', (event)=> {
+            let configBtn = event.currentTarget
+            swal.fire({
+                position: 'center',
+                html: `
+                    hello world!
+                `,
+                width: 600,
+                confirmButtonText: "保存",
+                showCancelButton: true,
+                cancelButtonText: "取消"
+            }).then((result) => {
+                if(result.isConfirmed) {
+                    console.log('saved')
+                } else if(result.isDismissed) {
+                    console.log('canceled')
+                }
+            })
+        })
+    })
+
+</script>
+
+{% endblock%}
+</html>
+

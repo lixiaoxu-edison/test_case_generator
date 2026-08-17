@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Api表单页面</title>
+</head>
+<body>
+<table>
+    <tr>
+        <td>
+            <form action="{%url 'api_handle'%}" method="post">
+                <p>yapi email</p>
+                <input type="text" name="yapi_email"/>
+                <p>yapi password</p>
+                <input type="password" name="yapi_password"/>
+                <p>api token:</p>
+                <input type="text" name="api_token"/>
+                <button type="submit">提交</button>
+                {%csrf_token%}
+            </form>
+        </td>
+
+    </tr>
+</table>
+</body>
+</html>

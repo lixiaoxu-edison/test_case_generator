@@ -1,0 +1,26 @@
+# Created by venv; see https://docs.python.org/3/library/venv.html
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.venv/
+.env
+/media/
+/static/
+db.sqlite3
+db.sqlite3-journal
+.DS_Store
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+# 忽略所有 App 下的 migrations 文件夹内的所有 py 文件
+**/migrations/*.py
+
+# 但是排除 __init__.py（即必须保留 __init__.py）
+!**/migrations/__init__.py
+
+# 同时也忽略编译后的缓存
+**/migrations/__pycache__/
