@@ -1,11 +1,7 @@
-{% extends 'api/error.html'%}
+{% extends 'error.html'%}
 
 {% block title %}
 <title>接口列表页面</title>
-{%load static%}
-<link rel='stylesheet' href="{%static 'css/bootstrap.min.css'%}"/>
-<script src="{%static 'js/bootstrap.bundle.min.js' %}"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 {% endblock%}
 {% block body %}
 
@@ -20,7 +16,7 @@
                         data-method="{{api.method}}"
                         data-title="{{api.title}}"
                         data-path="{{api.path}}"
-                        data-api-id="{{api.id}}">
+                        data-api-url="{%url 'interface_detail' api.id%}">
                     <span class="badge
                                 {% if api.method == 'GET' %}bg-primary
                                 {%elif api.method == 'POST'%}bg-success
@@ -49,7 +45,8 @@
                         GET
                     </span>
                     <b id="api-path">/api/v1/example</b>
-                    <button id="config-icon" class="btn btn-primary ms-auto">
+                    <button id="config-icon"
+                            class="btn btn-primary ms-auto">
                         配置
                     </button>
                 </div>
@@ -64,12 +61,24 @@
 </div>
 <script>
     async function getInterfaceDetail(url='', data={}) {
-        let actionUrl = url.replace('0',data.id)
-        const response = await fetch(actionUrl, {
-
-        })
+        const response = await fetch(url, {})
         const interface_data = await response.json()
         return interface_data
+    }
+
+    function getCookie(key) {
+        let value=null;
+        if(document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';')
+            for(let i = 0; i < cookies.length; i++) {
+                let cookie = cookies[i].trim()
+                if(cookie.substring(0, key.length + 1) === (key + '=')) {
+                    value = decodeURIComponent(cookie.substring(key.length + 1))
+                    break
+                }
+            }
+        }
+        return value
     }
 
     document.addEventListener('DOMContentLoaded', function() {
@@ -79,60 +88,80 @@
         let api_path = document.getElementById('api-path')
         let api_title = document.getElementById('api-title')
         let api_detail = document.getElementById('api-detail-config')
+        let apiUrl
 
         buttons.forEach((button) => {
-        button.addEventListener('click', (event)=>{
-            document.getElementById('empty-config').classList.add('d-none')
-            document.getElementById('api-config').classList.remove('d-none')
+            button.addEventListener('click', (event)=>{
+                document.getElementById('empty-config').classList.add('d-none')
+                document.getElementById('api-config').classList.remove('d-none')
 
-            let btn = event.currentTarget
-            let method = btn.dataset.method
-            let title = btn.dataset.title
-            let path = btn.dataset.path
-            let apiId = btn.dataset.apiId
+                let btn = event.currentTarget
+                let method = btn.dataset.method
+                let title = btn.dataset.title
+                let path = btn.dataset.path
+                apiUrl = btn.dataset.apiUrl
 
-            if(method === 'GET') {
-                api_method.style.backgroundColor='var(--bs-primary)'
-                api_method.innerHTML = 'GET'
-            } else if(method === 'POST') {
-                api_method.style.backgroundColor='var(--bs-success)'
-                api_method.innerHTML = 'POST'
-            }else if(method === 'PUT') {
-                api_method.style.backgroundColor='var(--bs-warning)'
-                api_method.innerHTML = 'PUT'
-            } else if(method === 'DELETE') {
-                api_method.style.backgroundColor='var(--bs-danger)'
-                api_method.innerHTML = 'DELETE'
-            } else {
-                api_method.style.backgroundColor='var(--bs-secondary)'
-                api_method.innerHTML = 'HEAD'
-            }
-        api_path.innerHTML = path
-        api_title.innerHTML = title
-            getInterfaceDetail(
-                '{%url "interface_detail" 0%}',
-                {'id': apiId}
-            ).then(api_detail_content => api_detail.innerHTML = `<pre style='font-size:30px'>${JSON.stringify(api_detail_content.res, null, 2)}</pre>`)
-    })
-    })
-        document.querySelector('#config-icon').addEventListener('click', (event)=> {
-            let configBtn = event.currentTarget
-            swal.fire({
-                position: 'center',
-                html: `
-                    hello world!
-                `,
-                width: 600,
-                confirmButtonText: "保存",
-                showCancelButton: true,
-                cancelButtonText: "取消"
-            }).then((result) => {
-                if(result.isConfirmed) {
-                    console.log('saved')
-                } else if(result.isDismissed) {
-                    console.log('canceled')
+                if(method === 'GET') {
+                    api_method.style.backgroundColor='var(--bs-primary)'
+                    api_method.innerHTML = 'GET'
+                } else if(method === 'POST') {
+                    api_method.style.backgroundColor='var(--bs-success)'
+                    api_method.innerHTML = 'POST'
+                }else if(method === 'PUT') {
+                    api_method.style.backgroundColor='var(--bs-warning)'
+                    api_method.innerHTML = 'PUT'
+                } else if(method === 'DELETE') {
+                    api_method.style.backgroundColor='var(--bs-danger)'
+                    api_method.innerHTML = 'DELETE'
+                } else {
+                    api_method.style.backgroundColor='var(--bs-secondary)'
+                    api_method.innerHTML = 'HEAD'
                 }
+                api_path.innerHTML = path
+                api_title.innerHTML = title
+                getInterfaceDetail(apiUrl).then(api_detail_content => api_detail.innerHTML = `<pre style='font-size:30px'>${JSON.stringify(api_detail_content.res, null, 2)}</pre>`)
             })
+        })
+        document.querySelector('#config-icon').addEventListener('click', async (event)=> {
+            let configBtn = event.currentTarget
+            let csrftoken = getCookie('csrftoken')
+            let parserUrl = apiUrl.replace(/\/$/, '') + '/parser/'
+            try{
+                let response = await fetch(parserUrl, {
+                    method: "POST",
+                    headers: {
+                        'X-CSRFToken': csrftoken,
+                        "Content-Type": 'application/json'
+                    },
+                    body: api_detail.textContent
+                })
+                const data = await response.json()
+                let configUrl = apiUrl.replace(/\/$/, '') + '/config/'
+                swal.fire({
+                    position: 'center',
+                    html: `
+                    <iframe id='config-iframe' src="${configUrl}" width='100%' style='height: 75vh'></iframe>
+                `,
+                    width: '600px',
+                    showConfirmButton: false,
+                    showCancelButton: false,
+                    customClass: {
+                        htmlContainer: 'p-0 m-0'
+                    },
+                    didOpen: () => {
+                        let iframe = document.getElementById('config-iframe')
+                        iframe.addEventListener('load', () => {
+                            iframe.contentWindow.postMessage({
+                                title: 'PARSER_RESULT',
+                                content: data
+                            }, '*')
+                        })
+                    }
+                })
+            } catch (error) {
+                alert(error)
+            }
+
         })
     })
 

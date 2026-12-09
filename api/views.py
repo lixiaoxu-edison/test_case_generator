@@ -1,12 +1,15 @@
+import json
+
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import render
 import requests
 
 from api.models import YapiProject
 from api.services.yapi_client import YapiClient
+from api.services.yapi_schema_parser import YapiSchemaParser
 from utils.session_manage import YapiSessionManager
 from config import settings
-from api.api_exceptions import YapiLoginErrror, YapiProjectError, YapiSessionError
+from api.api_exceptions import YapiLoginError, YapiProjectError, YapiSessionError, SchemaDoesNotExist, SchemaParseError
 
 url = settings.YAPI_BASE_URL
 
@@ -25,7 +28,7 @@ def apiHandle(request: HttpRequest):
 
             login_response = yapi_client.login(yapi_email, yapi_password)
             if login_response.get('errcode') != 0:
-                raise YapiLoginErrror(f'登录失败：{login_response.get('errmsg')}')
+                raise YapiLoginError(f'登录失败：{login_response.get('errmsg')}')
 
             project_response = yapi_client.get_project(api_token)
             if project_response.get('errcode') != 0:
@@ -52,7 +55,7 @@ def apiHandle(request: HttpRequest):
             return render(request, 'api/api_handle.html', {
                 'errmsg': f'{e}'
             })
-        except YapiLoginErrror as e:
+        except YapiLoginError as e:
             return render(request, 'api/api_handle.html', {
                 'errmsg': f'{e}'
             })
@@ -128,3 +131,24 @@ def getInterfaceDetail(request: HttpRequest, interface_id: str):
     except Exception as e:
         return JsonResponse({'errmsg': f"{e}"}, status=500)
     return JsonResponse({'res': interface_response}, status=200)
+
+def parseSchema(request: HttpRequest, interface_id: str):
+    if request.method != 'POST':
+        return JsonResponse({'errmsg': '非POST请求'}, status=405)
+    try:
+        interface_data = json.loads(request.body)
+        if interface_data:
+            parse_result = YapiSchemaParser.parse(interface_data)
+        else:
+            raise SchemaDoesNotExist
+    except json.JSONDecodeError:
+        return JsonResponse({'errmsg': '非JSON格式'}, status=400)
+    except SchemaParseError as e:
+        return JsonResponse({'errmsg': f'{e}'}, status=401)
+    except SchemaDoesNotExist:
+        return JsonResponse({'errmsg': "schema为空"}, status=400)
+    except Exception as e:
+        return JsonResponse({'errmsg': f"{e}"}, status=500)
+    return JsonResponse(
+        {'code': 0, 'message': parse_result}, status=201
+    )
