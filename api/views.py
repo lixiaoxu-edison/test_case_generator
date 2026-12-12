@@ -144,11 +144,9 @@ def parseSchema(request: HttpRequest, interface_id: str):
     except json.JSONDecodeError:
         return JsonResponse({'errmsg': '非JSON格式'}, status=400)
     except SchemaParseError as e:
-        return JsonResponse({'errmsg': f'{e}'}, status=401)
+        return JsonResponse({'errmsg': f'{e}'}, status=422)
     except SchemaDoesNotExist:
         return JsonResponse({'errmsg': "schema为空"}, status=400)
     except Exception as e:
         return JsonResponse({'errmsg': f"{e}"}, status=500)
-    return JsonResponse(
-        {'code': 0, 'message': parse_result}, status=201
-    )
+    return JsonResponse({'code': 0, 'message': parse_result}, status=200)

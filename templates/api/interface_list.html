@@ -1,172 +1,177 @@
-{% extends 'error.html'%}
+{% extends 'error.html' %}
 
 {% block title %}
 <title>接口列表页面</title>
-{% endblock%}
-{% block body %}
+{% endblock %}
 
+{% block body %}
 <div class="container mx-2">
     <div class="row">
         <div class="col-3 mt-4 border-end">
             <h5 class="mb-3 ps-2">接口列表</h5>
-            {%for api in res.data.list%}
+            {% for api in res.data.list %}
             <div class="list-group">
                 <button type="button"
                         class="list-group-item list-group-item-action text-start interface-btn"
-                        data-method="{{api.method}}"
-                        data-title="{{api.title}}"
-                        data-path="{{api.path}}"
-                        data-api-url="{%url 'interface_detail' api.id%}">
+                        data-method="{{ api.method }}"
+                        data-title="{{ api.title }}"
+                        data-path="{{ api.path }}"
+                        data-api-url="{% url 'interface_detail' api.id %}"
+                        data-parser-url="{% url 'interface_parser' api.id %}"
+                        data-config-url="{% url 'interface_config' api.id %}">
                     <span class="badge
-                                {% if api.method == 'GET' %}bg-primary
-                                {%elif api.method == 'POST'%}bg-success
-                                {%elif api.method == 'PUT'%}bg-warning
-                                {%elif api.method == 'DELETE'%}bg-danger
-                                {%else}bg-secondary
-                                {%endif%}"
-                                >
-                                {{api.method|default:'GET'}}
+                        {% if api.method == 'GET' %}bg-primary
+                        {% elif api.method == 'POST' %}bg-success
+                        {% elif api.method == 'PUT' %}bg-warning
+                        {% elif api.method == 'DELETE' %}bg-danger
+                        {% else %}bg-secondary{% endif %}">
+                        {{ api.method|default:'GET' }}
                     </span>
-                    {{api.path|default:'/api/v1/example'}}
+                    {{ api.path|default:'/api/v1/example' }}
                 </button>
             </div>
-            {%endfor%}
+            {% empty %}
+            <p class="text-muted">项目中没有可显示的接口。</p>
+            {% endfor %}
         </div>
+
         <div class="col-9">
             <h5 class="mx-2 mt-4">接口详情</h5>
-            <div id='empty-config' class="card">
-                <div class="card-body">
-                    请点击左侧接口查看详情
-                </div>
+            <div id="empty-config" class="card">
+                <div class="card-body">请点击左侧接口查看详情</div>
             </div>
-            <div id='api-config' class="card d-none">
+            <div id="api-config" class="card d-none">
                 <div class="card-header bg-black text-white d-flex align-items-center">
-                    <span id='api-method' class="badge me-2" style="background-color:var(--bs-primary)">
-                        GET
-                    </span>
+                    <span id="api-method" class="badge me-2">GET</span>
                     <b id="api-path">/api/v1/example</b>
-                    <button id="config-icon"
-                            class="btn btn-primary ms-auto">
+                    <button id="config-icon" type="button" class="btn btn-primary ms-auto" disabled>
                         配置
                     </button>
                 </div>
                 <div class="card-body">
-                    <h5 id='api-title' class="card-title">接口名称</h5>
-                    <p id='api-detail-config' class="card-text">接口详细信息</p>
+                    <h5 id="api-title" class="card-title">接口名称</h5>
+                    <pre id="api-detail-config" class="card-text"></pre>
                 </div>
             </div>
         </div>
     </div>
-
 </div>
+<form class="d-none" aria-hidden="true">{% csrf_token %}</form>
+
 <script>
-    async function getInterfaceDetail(url='', data={}) {
-        const response = await fetch(url, {})
-        const interface_data = await response.json()
-        return interface_data
+    async function fetchJson(url, options = {}) {
+        const response = await fetch(url, options)
+        const result = await response.json()
+        if (!response.ok) {
+            throw new Error(result.errmsg || `请求失败（HTTP ${response.status}）`)
+        }
+        return result
     }
 
     function getCookie(key) {
-        let value=null;
-        if(document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';')
-            for(let i = 0; i < cookies.length; i++) {
-                let cookie = cookies[i].trim()
-                if(cookie.substring(0, key.length + 1) === (key + '=')) {
-                    value = decodeURIComponent(cookie.substring(key.length + 1))
-                    break
-                }
+        const cookies = document.cookie ? document.cookie.split(';') : []
+        for (const item of cookies) {
+            const cookie = item.trim()
+            if (cookie.startsWith(`${key}=`)) {
+                return decodeURIComponent(cookie.substring(key.length + 1))
             }
         }
-        return value
+        return null
     }
 
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', () => {
         const buttons = document.querySelectorAll('.interface-btn')
-
-        let api_method = document.getElementById('api-method')
-        let api_path = document.getElementById('api-path')
-        let api_title = document.getElementById('api-title')
-        let api_detail = document.getElementById('api-detail-config')
-        let apiUrl
+        const methodBadge = document.getElementById('api-method')
+        const apiPath = document.getElementById('api-path')
+        const apiTitle = document.getElementById('api-title')
+        const apiDetail = document.getElementById('api-detail-config')
+        const configButton = document.getElementById('config-icon')
+        let selectedApi = null
 
         buttons.forEach((button) => {
-            button.addEventListener('click', (event)=>{
+            button.addEventListener('click', async () => {
                 document.getElementById('empty-config').classList.add('d-none')
                 document.getElementById('api-config').classList.remove('d-none')
-
-                let btn = event.currentTarget
-                let method = btn.dataset.method
-                let title = btn.dataset.title
-                let path = btn.dataset.path
-                apiUrl = btn.dataset.apiUrl
-
-                if(method === 'GET') {
-                    api_method.style.backgroundColor='var(--bs-primary)'
-                    api_method.innerHTML = 'GET'
-                } else if(method === 'POST') {
-                    api_method.style.backgroundColor='var(--bs-success)'
-                    api_method.innerHTML = 'POST'
-                }else if(method === 'PUT') {
-                    api_method.style.backgroundColor='var(--bs-warning)'
-                    api_method.innerHTML = 'PUT'
-                } else if(method === 'DELETE') {
-                    api_method.style.backgroundColor='var(--bs-danger)'
-                    api_method.innerHTML = 'DELETE'
-                } else {
-                    api_method.style.backgroundColor='var(--bs-secondary)'
-                    api_method.innerHTML = 'HEAD'
+                configButton.disabled = true
+                apiDetail.textContent = '正在读取接口详情…'
+                selectedApi = {
+                    parserUrl: button.dataset.parserUrl,
+                    configUrl: button.dataset.configUrl,
                 }
-                api_path.innerHTML = path
-                api_title.innerHTML = title
-                getInterfaceDetail(apiUrl).then(api_detail_content => api_detail.innerHTML = `<pre style='font-size:30px'>${JSON.stringify(api_detail_content.res, null, 2)}</pre>`)
+
+                methodBadge.textContent = button.dataset.method || '未知'
+                methodBadge.className = 'badge me-2'
+                methodBadge.classList.add({
+                    GET: 'bg-primary',
+                    POST: 'bg-success',
+                    PUT: 'bg-warning',
+                    DELETE: 'bg-danger',
+                }[button.dataset.method] || 'bg-secondary')
+                apiPath.textContent = button.dataset.path || ''
+                apiTitle.textContent = button.dataset.title || ''
+
+                try {
+                    const result = await fetchJson(button.dataset.apiUrl)
+                    if (!result.res) {
+                        throw new Error(result.errmsg || '接口详情为空')
+                    }
+                    apiDetail.textContent = JSON.stringify(result.res, null, 2)
+                    selectedApi.interfaceData = result.res
+                    configButton.disabled = false
+                } catch (error) {
+                    apiDetail.textContent = error.message
+                    selectedApi = null
+                }
             })
         })
-        document.querySelector('#config-icon').addEventListener('click', async (event)=> {
-            let configBtn = event.currentTarget
-            let csrftoken = getCookie('csrftoken')
-            let parserUrl = apiUrl.replace(/\/$/, '') + '/parser/'
-            try{
-                let response = await fetch(parserUrl, {
-                    method: "POST",
-                    headers: {
-                        'X-CSRFToken': csrftoken,
-                        "Content-Type": 'application/json'
-                    },
-                    body: api_detail.textContent
-                })
-                const data = await response.json()
-                let configUrl = apiUrl.replace(/\/$/, '') + '/config/'
-                swal.fire({
-                    position: 'center',
-                    html: `
-                    <iframe id='config-iframe' src="${configUrl}" width='100%' style='height: 75vh'></iframe>
-                `,
-                    width: '600px',
-                    showConfirmButton: false,
-                    showCancelButton: false,
-                    customClass: {
-                        htmlContainer: 'p-0 m-0'
-                    },
-                    didOpen: () => {
-                        let iframe = document.getElementById('config-iframe')
-                        iframe.addEventListener('load', () => {
-                            iframe.contentWindow.postMessage({
-                                title: 'PARSER_RESULT',
-                                content: data
-                            }, '*')
-                        })
-                    }
-                })
-            } catch (error) {
-                alert(error)
+
+        configButton.addEventListener('click', async () => {
+            if (!selectedApi || !selectedApi.interfaceData) {
+                return
             }
 
+            configButton.disabled = true
+            try {
+                const parsedResult = await fetchJson(selectedApi.parserUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken') || '',
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(selectedApi.interfaceData),
+                })
+
+                await Swal.fire({
+                    position: 'center',
+                    html: '<iframe id="config-iframe" title="测试用例配置" width="100%" style="height:75vh;border:0"></iframe>',
+                    width: '800px',
+                    showConfirmButton: false,
+                    showCancelButton: false,
+                    customClass: { htmlContainer: 'p-0 m-0' },
+                    didOpen: () => {
+                        const iframe = document.getElementById('config-iframe')
+                        iframe.addEventListener('load', () => {
+                            iframe.contentWindow.postMessage(
+                                {
+                                    title: 'PARSER_RESULT',
+                                    content: parsedResult,
+                                },
+                                window.location.origin
+                            )
+                        }, { once: true })
+                        iframe.src = selectedApi.configUrl
+                    },
+                })
+            } catch (error) {
+                await Swal.fire({
+                    icon: 'error',
+                    title: '接口解析失败',
+                    text: error.message,
+                })
+            } finally {
+                configButton.disabled = false
+            }
         })
     })
-
 </script>
-
-{% endblock%}
-</html>
-
+{% endblock %}
