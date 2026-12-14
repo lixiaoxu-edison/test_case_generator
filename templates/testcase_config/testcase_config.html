@@ -1,79 +1,88 @@
 {% extends 'error.html' %}
-{% block title%}
+
+{% block title %}
 <title>测试用例配置页面</title>
 {% endblock %}
 
 {% block body %}
-<form method="post" class="d-flex flex-column" style="min-height: 100vh">
-    {%csrf_token%}
-    <div class="flex-grow-1 p-3" style="overflow-y: auto">
-        <div class="accordion" id="accordionExample">
-            <div class="accordion-item">
+<main class="container-fluid p-3">
+    <div id="parser-status" class="alert alert-info" role="status">
+        正在读取接口解析结果…
+    </div>
+    <section id="parsed-interface" class="d-none mb-3">
+        <h2 id="interface-title" class="h5"></h2>
+        <p id="interface-description" class="mb-1"></p>
+        <p class="mb-0">
+            <span id="interface-method" class="badge bg-secondary"></span>
+            <code id="interface-path"></code>
+        </p>
+    </section>
+
+    <form method="post" class="d-flex flex-column">
+        {% csrf_token %}
+        <div class="accordion flex-grow-1" id="accordionExample">
+            <section class="accordion-item">
                 <h2 class="accordion-header">
                     <button class="accordion-button" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#collapseOne"
-                            aria-expanded="true" aria-controls="collapseOne">
+                            data-bs-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
                         接口层级测试配置
                     </button>
                 </h2>
                 <div id="collapseOne" class="accordion-collapse collapse show" data-bs-parent="#accordionExample">
                     <div class="accordion-body">
-                        <table>
-                            <tr>
-                                <td>
-                                    预期HTTP状态码（为空则不校验，下同）
-                                </td>
-                                <td>
-                                    <input type="text" name="http_status_code"/>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    预期最大响应时间(ms)
-                                </td>
-                                <td>
-                                    <input type="text" name="response_time"/>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <input type="checkbox" name="enable_normal_case"/>
-                                    正常测试用例
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <input type="checkbox" name="enable_schema"/>
-                                    接口请求体响应体schema校验
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <input type="checkbox" name="enable_content_type"/>
-                                    接口请求头响应头content_type校验
-                                </td>
-                            </tr>
-
+                        <table class="table table-sm align-middle">
+                            <tbody>
+                                <tr>
+                                    <th scope="row">预期 HTTP 状态码（为空则不校验）</th>
+                                    <td><input class="form-control" type="number" name="http_status_code"></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">预期最大响应时间（ms）</th>
+                                    <td><input class="form-control" type="number" min="0" name="response_time"></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">正常测试用例</th>
+                                    <td><input class="form-check-input" type="checkbox" name="enable_normal_case"></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">请求体/响应体 Schema 校验</th>
+                                    <td><input class="form-check-input" type="checkbox" name="enable_schema"></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">请求头/响应头 Content-Type 校验</th>
+                                    <td><input class="form-check-input" type="checkbox" name="enable_content_type"></td>
+                                </tr>
+                            </tbody>
                         </table>
-
-
+                        <div id="schema-summary" class="row g-3">
+                            <div class="col-md-6">
+                                <h3 class="h6">请求体 Schema</h3>
+                                <pre id="request-schema" class="bg-light p-2 text-wrap"></pre>
+                            </div>
+                            <div class="col-md-6">
+                                <h3 class="h6">响应体 Schema</h3>
+                                <pre id="response-schema" class="bg-light p-2 text-wrap"></pre>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div class="accordion-item">
+            </section>
+
+            <section class="accordion-item">
                 <h2 class="accordion-header">
                     <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
                             data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
-                        参数层级测试配置
+                        已解析请求参数
                     </button>
                 </h2>
                 <div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
                     <div class="accordion-body">
-
+                        <div id="parameter-groups" class="d-grid gap-3"></div>
                     </div>
                 </div>
-            </div>
-            <div class="accordion-item">
+            </section>
+
+            <section class="accordion-item">
                 <h2 class="accordion-header">
                     <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
                             data-bs-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
@@ -82,22 +91,127 @@
                 </h2>
                 <div id="collapseThree" class="accordion-collapse collapse" data-bs-parent="#accordionExample">
                     <div class="accordion-body">
-                        <input type="text" name="assertion"/>
+                        <label class="form-label" for="assertion">断言表达式</label>
+                        <input class="form-control" type="text" id="assertion" name="assertion">
                     </div>
                 </div>
-            </div>
+            </section>
         </div>
-    </div>
-    <div class="d-flex justify-content-center gap-2 py-3 border-top position-sticky bottom-0 bg-white">
-        <button type="submit" class="btn btn-primary ">保存</button>
-        <button type="button" class='btn btn-secondary' onclick="window.parent.swal.close()">取消</button>
-    </div>
-</form>
+        <div class="d-flex justify-content-center gap-2 py-3 border-top position-sticky bottom-0 bg-white">
+            <button type="submit" class="btn btn-primary">保存</button>
+            <button type="button" class="btn btn-secondary" onclick="window.parent.Swal.close()">取消</button>
+        </div>
+    </form>
+</main>
+
 <script>
-    window.addEventListener('message', (event) => {
-        if(event.data && event.data.title === "PARSER_RESULT") {
-            alert('received:'+ JSON.stringify(event.data.content))
+    function addTextCell(row, value) {
+        const cell = document.createElement('td')
+        cell.textContent = value === null || value === undefined || value === ''
+            ? '-'
+            : String(value)
+        row.appendChild(cell)
+    }
+
+    function renderParameterGroup(container, title, parameters) {
+        const section = document.createElement('section')
+        const heading = document.createElement('h3')
+        heading.className = 'h6'
+        heading.textContent = title
+        section.appendChild(heading)
+
+        if (!parameters.length) {
+            const empty = document.createElement('p')
+            empty.className = 'text-muted'
+            empty.textContent = '未发现此类参数。'
+            section.appendChild(empty)
+            container.appendChild(section)
+            return
         }
+
+        const table = document.createElement('table')
+        table.className = 'table table-sm table-striped'
+        const thead = document.createElement('thead')
+        const header = document.createElement('tr')
+        for (const label of ['参数', '类型', '必填', '说明', '示例', '范围/枚举']) {
+            const cell = document.createElement('th')
+            cell.scope = 'col'
+            cell.textContent = label
+            header.appendChild(cell)
+        }
+        thead.appendChild(header)
+        table.appendChild(thead)
+
+        const tbody = document.createElement('tbody')
+        for (const parameter of parameters) {
+            const row = document.createElement('tr')
+            addTextCell(row, parameter.name)
+            addTextCell(row, parameter.type)
+            addTextCell(row, parameter.required ? '是' : '否')
+            addTextCell(row, parameter.description)
+            addTextCell(row, parameter.example)
+            addTextCell(
+                row,
+                parameter.enum || [
+                    parameter.minimum !== null && parameter.minimum !== undefined
+                        ? `最小值 ${parameter.minimum}` : '',
+                    parameter.maximum !== null && parameter.maximum !== undefined
+                        ? `最大值 ${parameter.maximum}` : '',
+                    parameter.format || '',
+                ].filter(Boolean).join('；')
+            )
+            tbody.appendChild(row)
+        }
+        table.appendChild(tbody)
+        section.appendChild(table)
+        container.appendChild(section)
+    }
+
+    window.addEventListener('message', (event) => {
+        if (event.origin !== window.location.origin || event.source !== window.parent) {
+            return
+        }
+        if (!event.data || event.data.title !== 'PARSER_RESULT') {
+            return
+        }
+
+        const status = document.getElementById('parser-status')
+        const payload = event.data.content
+        const parsed = payload && payload.message
+        if (!payload || payload.code !== 0 || !parsed || !parsed.api || !parsed.params) {
+            status.className = 'alert alert-danger'
+            status.textContent = (payload && payload.errmsg) || '接口解析结果格式错误。'
+            return
+        }
+
+        const api = parsed.api
+        const params = parsed.params
+        status.className = 'alert alert-success'
+        status.textContent = '接口定义已解析。'
+        document.getElementById('parsed-interface').classList.remove('d-none')
+        document.getElementById('interface-title').textContent = api.title || '未命名接口'
+        document.getElementById('interface-description').textContent = api.description || ''
+        document.getElementById('interface-method').textContent = api.method || '未知'
+        document.getElementById('interface-path').textContent = api.path || ''
+
+        document.getElementById('request-schema').textContent =
+            api.req_body_schema === null || api.req_body_schema === undefined
+                ? '无请求体 Schema'
+                : JSON.stringify(api.req_body_schema, null, 2)
+        document.getElementById('response-schema').textContent =
+            api.res_body_schema === null || api.res_body_schema === undefined
+                ? '无响应体 Schema'
+                : JSON.stringify(api.res_body_schema, null, 2)
+
+        const groups = document.getElementById('parameter-groups')
+        groups.replaceChildren()
+        renderParameterGroup(groups, '路径参数', params.path_params || [])
+        renderParameterGroup(groups, '查询参数', params.query_params || [])
+        renderParameterGroup(groups, '请求头参数', params.header_params || [])
+        renderParameterGroup(groups, '请求体参数', params.req_body_params || [])
+
+        const statusInput = document.querySelector('[name="http_status_code"]')
+        statusInput.value = api.http_code || ''
     })
 </script>
 {% endblock %}
